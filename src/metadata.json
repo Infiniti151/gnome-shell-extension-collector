@@ -1,0 +1,16 @@
+{
+  "name": "Collector - complementary extension",
+  "uuid": "collector-pip@infiniti151.github.io",
+  "description": "Allows the Collector window to stay always on top",
+  "shell-version": [
+    "45",
+    "46",
+    "47",
+    "48",
+    "49",
+    "50",
+    "51"
+  ],
+  "url": "https://github.com/Infiniti151/gnome-shell-extension-collector",
+  "version": 1
+}

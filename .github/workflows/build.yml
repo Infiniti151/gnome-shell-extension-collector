@@ -1,31 +1,76 @@
+name: Release Extension
+
 on:
-  release:
-    types:
-      - published
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag_name:
+        description: "Tag to release (e.g. v10)"
+        required: true
+        type: string
 
 jobs:
-  release:
+  build:
     runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: write
+      attestations: write
+      artifact-metadata: write
+    env:
+      TAG: ${{ inputs.tag_name || github.ref_name }}
     steps:
-      - uses: actions/checkout@v3
-      - uses: actions/setup-node@v3
+      - name: Validate tag
+        run: |
+          [[ "$TAG" =~ ^v[0-9]+$ ]] || { echo "::error title=Invalid tag::Tag must look like v10 (e.g. v11)"; exit 1; }
+
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Sync metadata.json version with tag
+        run: |
+          jq --argjson ver "${TAG#v}" '.version = $ver' src/metadata.json > src/metadata.tmp.json
+          mv src/metadata.tmp.json src/metadata.json
+
+      - name: Commit version bump to main
+        id: commit
+        uses: suzuki-shunsuke/commit-action@5eaa5ecce3ffe93d09a85b946dc5136e3713b1b7 # v1.1.0
         with:
-          node-version: 16
-          cache: npm
-      - run: npm run build
-      - name: Upload Artifact
-        uses: actions/upload-release-asset@v1
+          branch: main
+          files: src/metadata.json
+          commit_message: "🤖 Automated version bump to ${{ env.TAG }} [skip ci]"
+          fail_on_self_push: false
+
+      - name: Point tag at the bump commit
         env:
-          GITHUB_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ github.token }}
+          BUMP_SHA: ${{ steps.commit.outputs.sha }}
+        run: |
+          # If metadata.json already had the right version, nothing was committed
+          SHA="${BUMP_SHA:-$(git rev-parse HEAD)}"
+          if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$TAG" >/dev/null 2>&1; then
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/git/refs/tags/$TAG" -f sha="$SHA" -F force=true
+          else
+            gh api -X POST "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$TAG" -f sha="$SHA"
+          fi
+
+      - name: Install dependencies
+        run: sudo apt-get update && sudo apt-get install -y gnome-shell
+
+      - name: Package extension
+        run: |
+          gnome-extensions pack --force --out-dir=. --extra-source=../LICENSE src
+
+      - name: Attest zip
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4
         with:
-          upload_url: ${{ github.event.release.upload_url }}
-          asset_path: ./firefox-pip@bennypowers.com.zip
-          asset_name: firefox-pip@bennypowers.com.zip
-          asset_content_type: application/zip
-      - name: Submit extension
-        uses: leandro-hermes/action-upload-file@v1.1.0
+          subject-path: ./*.shell-extension.zip
+
+      - name: Create Release
+        uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3 # v3
         with:
-          https: true
-          host: extensions.gnome.org
-          path: /upload
-          filePath: ./firefox-pip@bennypowers.com.zip
+          tag_name: ${{ env.TAG }}
+          name: Release ${{ env.TAG }}
+          files: ./*.shell-extension.zip
