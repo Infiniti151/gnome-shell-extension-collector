@@ -1,6 +1,6 @@
 # gnome-shell-extension-collector
 
-[![Build](https://img.shields.io/github/actions/workflow/status/Infiniti151/gnome-shell-extension-collector/build.yml?branch=main&style=for-the-badge&logo=githubactions&logoColor=white)](https://github.com/Infiniti151/gnome-shell-extension-collector/actions)
+[![Build](https://img.shields.io/github/actions/workflow/status/Infiniti151/gnome-shell-extension-collector/build.yml?branch=main&style=for-the-badge&logo=github-actions&logoColor=white&label=Build)](https://github.com/Infiniti151/gnome-shell-extension-collector/actions/workflows/build.yml)
 [![GNOME Shell](https://img.shields.io/badge/GNOME-45--51-4A86CF?style=for-the-badge&logo=gnome&logoColor=white)](https://www.gnome.org/)
 [![License](https://img.shields.io/github/license/Infiniti151/gnome-shell-extension-collector?style=for-the-badge)](LICENSE)
 
